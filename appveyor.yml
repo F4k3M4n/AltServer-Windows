@@ -20,13 +20,13 @@ install:
 build_script:
   - ps: |
       $ErrorActionPreference = 'Continue'
-      Get-ChildItem -Recurse -Filter *.vcxproj | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '<PlatformToolset>v142</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>' | Set-Content $_.FullName }
+      Get-ChildItem -Recurse -Filter *.vcxproj | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '<PlatformToolset>v142</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>' -replace 'stdcpp14', 'stdcpp17' | Set-Content $_.FullName }
       (Get-Content ldid\ldid.cpp -Raw) -replace 'std::experimental::filesystem', 'std::filesystem' -replace 'experimental/filesystem', 'filesystem' | Set-Content ldid\ldid.cpp
       Get-ChildItem AltSign\*.cpp | ForEach-Object { ('#define OPENSSL_SUPPRESS_DEPRECATED 1' + [Environment]::NewLine + (Get-Content $_.FullName -Raw)) | Set-Content $_.FullName }
       (Get-Content AltSign\Signer.cpp -Raw) -replace '#include <openssl/applink.c>', '' | Set-Content AltSign\Signer.cpp
       $msbuild = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
-      & $msbuild Dependencies\libimobiledevice-vs\libplist.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
-      & $msbuild Dependencies\libimobiledevice-vs\libusbmuxd.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:VcpkgTriplet=x86-windows-static-md /v:minimal >> build.log 2>&1
+      & $msbuild libplist\libplist.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
+      & $msbuild libusbmuxd\libusbmuxd.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:VcpkgTriplet=x86-windows-static-md /v:minimal >> build.log 2>&1
       & $msbuild AltServer.sln /m /t:AltServer /p:Configuration=Release /p:Platform=x86 /p:VcpkgTriplet=x86-windows-static-md /v:minimal >> build.log 2>&1
       $code = $LASTEXITCODE
       Select-String -Path build.log -Pattern 'error|Build succeeded|Build FAILED|AltServer.exe' | Select-Object -Last 40 | ForEach-Object { $_.Line }
