@@ -5,7 +5,7 @@ platform: x86
 clone_depth: 1
 install:
   - ps: git submodule update --init --recursive
-  - ps: Select-String -Path 'AltSign\AppleAPI+Authentication.cpp' -Pattern 'capp|X-Apple-Client-App-Name|X-Apple-I-Client-Bundle-Id|C02000000000' | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+  - ps: Select-String -Path 'AltSign\AppleAPI+Authentication.cpp' -Pattern 'capp|X-Apple-Client-App-Name|X-Apple-I-Client-Bundle-Id|C02000000000' | ForEach-Object { "$($_.LineNumber) - $($_.Line.Trim())" }
   - ps: |
       $vcpkg = @('C:\Tools\vcpkg\vcpkg.exe','C:\vcpkg\vcpkg.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
       if (-not $vcpkg) { git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg; & C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics; $vcpkg = 'C:\vcpkg\vcpkg.exe' }
