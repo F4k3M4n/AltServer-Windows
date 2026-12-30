@@ -36,7 +36,12 @@ build_script:
       Write-Host "EXE: $($exe.FullName) $($exe.Length)"
       Copy-Item $exe.FullName out\
       Copy-Item 'Dependencies\Libraries\*.dll' out\ -ErrorAction SilentlyContinue
-      Get-ChildItem -Recurse -Filter *.dll | Where-Object { $_.DirectoryName -ne (Resolve-Path out).Path } | Sort-Object LastWriteTime | ForEach-Object { Copy-Item $_.FullName out\ -Force -ErrorAction SilentlyContinue; Write-Host "DLL: $($_.FullName)" }; Copy-Item 'C:\Tools\vcpkg\installed\x86-windows-static-md\bin\*.dll' out\ -Force -ErrorAction SilentlyContinue; if (-not (Test-Path 'out\iMobileDevice.dll')) { Write-Host 'MISSING iMobileDevice.dll'; exit 1 }
+      Get-ChildItem -Recurse -Filter *.dll | Where-Object { $_.DirectoryName -ne (Resolve-Path out).Path } | Sort-Object LastWriteTime | ForEach-Object { Copy-Item $_.FullName out\ -Force -ErrorAction SilentlyContinue; Write-Host "DLL: $($_.FullName)" }; Copy-Item 'C:\Tools\vcpkg\installed\x86-windows-static-md\bin\*.dll' out\ -Force -ErrorAction SilentlyContinue; Invoke-WebRequest 'https://downloads.sourceforge.net/gnuwin32/regex-2.7-src.zip' -OutFile regex-src.zip; Expand-Archive regex-src.zip -DestinationPath regex-src -Force; $src = Get-ChildItem regex-src -Recurse -Filter regex.c | Select-Object -First 1; Write-Host "regex.c: $($src.FullName)"; $files = Get-ChildItem $src.DirectoryName -Filter *.c | Where-Object { $_.Name -notmatch 'test' }; $clang = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\Llvm' -Recurse -Filter clang-cl.exe | Where-Object { $_.FullName -match 'x86' } | Select-Object -First 1 -ExpandProperty FullName; Write-Host "clang: $clang"; & $clang /nologo /LD /O2 /MD /DWIN32 /D_WINDOWS /IAltSign\Dependencies
+egex\include "/I$($src.DirectoryName)" $files.FullName /link /DEF:AltSign\Dependencies
+egex\lib
+egex2.def /OUT:out
+egex2.dll > regex.log 2>&1; Get-Content regex.log -Tail 20; if (-not (Test-Path 'out\iMobileDevice.dll')) { Write-Host 'MISSING iMobileDevice.dll'; exit 1 }; if (-not (Test-Path 'out
+egex2.dll')) { Write-Host 'MISSING regex2.dll'; exit 1 }
       Get-ChildItem out | ForEach-Object { "$($_.Name) $($_.Length)" }
 artifacts:
   - path: out
