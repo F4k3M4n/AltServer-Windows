@@ -10,7 +10,7 @@ install:
       $ErrorActionPreference = 'Continue'; $vcpkg = @('C:\Tools\vcpkg\vcpkg.exe','C:\vcpkg\vcpkg.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
       if (-not $vcpkg) { git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg; & C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics; $vcpkg = 'C:\vcpkg\vcpkg.exe' }
       Write-Host "vcpkg: $vcpkg"
-      & $vcpkg install cpprestsdk:x86-windows-static-md > vcpkg.log 2>&1
+      & $vcpkg install cpprestsdk:x86-windows-static-md openssl:x86-windows-static-md zlib:x86-windows-static-md > vcpkg.log 2>&1
       $code = $LASTEXITCODE
       Get-Content vcpkg.log -Tail 40
       if ($code -ne 0) { exit $code }
@@ -18,9 +18,9 @@ install:
 build_script:
   - ps: |
       $msbuild = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
-      & $msbuild AltServer.sln /m /t:AltServer /p:Configuration=Release /p:Platform=x86 /p:PlatformToolset=v143 /v:minimal > build.log 2>&1
+      & $msbuild AltServer.sln /m /t:AltServer /p:Configuration=Release /p:Platform=x86 /p:PlatformToolset=v143 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
       $code = $LASTEXITCODE
-      Get-Content build.log -Tail 80
+      Select-String -Path build.log -Pattern 'error|Build succeeded|Build FAILED|AltServer.exe' | Select-Object -Last 40 | ForEach-Object { $_.Line }
       if ($code -ne 0) { exit $code }
       New-Item -ItemType Directory -Force out | Out-Null
       $exe = Get-ChildItem -Recurse -Filter AltServer.exe | Select-Object -First 1
