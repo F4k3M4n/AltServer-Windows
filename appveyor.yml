@@ -36,7 +36,7 @@ build_script:
       Write-Host "EXE: $($exe.FullName) $($exe.Length)"
       Copy-Item $exe.FullName out\
       Copy-Item 'Dependencies\Libraries\*.dll' out\ -ErrorAction SilentlyContinue
-      Copy-Item (Join-Path $exe.DirectoryName '*.dll') out\ -ErrorAction SilentlyContinue
+      Get-ChildItem -Recurse -Filter *.dll | Where-Object { $_.DirectoryName -ne (Resolve-Path out).Path } | Sort-Object LastWriteTime | ForEach-Object { Copy-Item $_.FullName out\ -Force -ErrorAction SilentlyContinue; Write-Host "DLL: $($_.FullName)" }; Copy-Item 'C:\Tools\vcpkg\installed\x86-windows-static-md\bin\*.dll' out\ -Force -ErrorAction SilentlyContinue; if (-not (Test-Path 'out\iMobileDevice.dll')) { Write-Host 'MISSING iMobileDevice.dll'; exit 1 }
       Get-ChildItem out | ForEach-Object { "$($_.Name) $($_.Length)" }
 artifacts:
   - path: out
