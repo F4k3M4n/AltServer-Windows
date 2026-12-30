@@ -47,4 +47,4 @@ build_script:
             Get-ChildItem out | ForEach-Object { "$($_.Name) $($_.Length)" }
 artifacts:
   - path: out
-   name: progetti
+    name: progetti
