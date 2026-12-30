@@ -4,8 +4,8 @@ configuration: Release
 platform: x86
 clone_depth: 1
 cache:
-  - C:\Tools\vcpkg\installed -> appveyor.yml
-  - C:\Tools\vcpkg\packages -> appveyor.yml
+  - C:\Tools\vcpkg\installed
+  - C:\Tools\vcpkg\packages
 install:
   - cmd: git submodule update --init --recursive && cd Dependencies\libimobiledevice-vs && call get-source.cmd && cd ..\..
   - ps: Select-String -Path 'AltSign\AppleAPI+Authentication.cpp' -Pattern 'capp|X-Apple-Client-App-Name|X-Apple-I-Client-Bundle-Id|C02000000000' | ForEach-Object { "$($_.LineNumber) - $($_.Line.Trim())" }
@@ -25,7 +25,9 @@ build_script:
       Get-ChildItem AltSign\*.cpp | ForEach-Object { ('#define OPENSSL_SUPPRESS_DEPRECATED 1' + [Environment]::NewLine + (Get-Content $_.FullName -Raw)) | Set-Content $_.FullName }
       (Get-Content AltSign\Signer.cpp -Raw) -replace '#include <openssl/applink.c>', '' | Set-Content AltSign\Signer.cpp
       $msbuild = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
-      & $msbuild AltServer.sln /m '/t:libplist;libusbmuxd;imobiledevice;AltServer' /p:Configuration=Release /p:Platform=x86 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
+      & $msbuild Dependencies\libimobiledevice-vs\libplist.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
+      & $msbuild Dependencies\libimobiledevice-vs\libusbmuxd.vcxproj /m /p:Configuration=Release /p:Platform=Win32 /p:VcpkgTriplet=x86-windows-static-md /v:minimal >> build.log 2>&1
+      & $msbuild AltServer.sln /m /t:AltServer /p:Configuration=Release /p:Platform=x86 /p:VcpkgTriplet=x86-windows-static-md /v:minimal >> build.log 2>&1
       $code = $LASTEXITCODE
       Select-String -Path build.log -Pattern 'error|Build succeeded|Build FAILED|AltServer.exe' | Select-Object -Last 40 | ForEach-Object { $_.Line }
       if ($code -ne 0) { exit $code }
