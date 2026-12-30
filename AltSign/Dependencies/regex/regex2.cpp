@@ -48,3 +48,8 @@ int re_match(struct re_pattern_buffer*, const char*, int, int, struct re_registe
 int re_match_2(struct re_pattern_buffer*, const char*, int, const char*, int, int, struct re_registers*, int) { return -2; }
 void re_set_registers(struct re_pattern_buffer*, struct re_registers*, unsigned int, regoff_t*, regoff_t*) {}
 extern "C" long __stdcall DllGetVersion(void*) { return 0; }
+
+extern "C" const char* re_comp(const char*) { return nullptr; }
+extern "C" int re_exec(const char*) { return 0; }
+
+
