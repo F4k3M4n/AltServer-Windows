@@ -3,22 +3,29 @@ image: Visual Studio 2022
 configuration: Release
 platform: x86
 clone_depth: 1
+cache:
+  - C:\Tools\vcpkg\installed -> appveyor.yml
+  - C:\Tools\vcpkg\packages -> appveyor.yml
 install:
   - cmd: git submodule update --init --recursive && cd Dependencies\libimobiledevice-vs && call get-source.cmd && cd ..\..
   - ps: Select-String -Path 'AltSign\AppleAPI+Authentication.cpp' -Pattern 'capp|X-Apple-Client-App-Name|X-Apple-I-Client-Bundle-Id|C02000000000' | ForEach-Object { "$($_.LineNumber) - $($_.Line.Trim())" }
   - ps: |
-      $ErrorActionPreference = 'Continue'; $vcpkg = @('C:\Tools\vcpkg\vcpkg.exe','C:\vcpkg\vcpkg.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
-      if (-not $vcpkg) { git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg; & C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics; $vcpkg = 'C:\vcpkg\vcpkg.exe' }
-      Write-Host "vcpkg: $vcpkg"
+      $ErrorActionPreference = 'Continue'
+      $vcpkg = 'C:\Tools\vcpkg\vcpkg.exe'
       & $vcpkg install cpprestsdk:x86-windows-static-md openssl:x86-windows-static-md zlib:x86-windows-static-md > vcpkg.log 2>&1
       $code = $LASTEXITCODE
-      Get-Content vcpkg.log -Tail 40
+      Get-Content vcpkg.log -Tail 20
       if ($code -ne 0) { exit $code }
       & $vcpkg integrate install
 build_script:
   - ps: |
-      $ErrorActionPreference='Continue'; Get-ChildItem -Recurse -Filter *.vcxproj | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '<PlatformToolset>v142</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>' | Set-Content $_.FullName }; (Get-Content ldid\ldid.cpp -Raw) -replace '#define NOMINMAX', "#define NOMINMAX`n" | Set-Content ldid\ldid.cpp; Get-ChildItem AltSign\*.cpp | ForEach-Object { ('#define OPENSSL_SUPPRESS_DEPRECATED 1' + [Environment]::NewLine + (Get-Content $_.FullName -Raw)) | Set-Content $_.FullName }; (Get-Content AltSign\Signer.cpp -Raw) -replace '#include <openssl/applink.c>', '' | Set-Content AltSign\Signer.cpp; $msbuild = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
-      & $msbuild AltServer.sln /m /t:AltServer /p:Configuration=Release /p:Platform=x86 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
+      $ErrorActionPreference = 'Continue'
+      Get-ChildItem -Recurse -Filter *.vcxproj | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '<PlatformToolset>v142</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>' | Set-Content $_.FullName }
+      (Get-Content ldid\ldid.cpp -Raw) -replace 'std::experimental::filesystem', 'std::filesystem' -replace 'experimental/filesystem', 'filesystem' | Set-Content ldid\ldid.cpp
+      Get-ChildItem AltSign\*.cpp | ForEach-Object { ('#define OPENSSL_SUPPRESS_DEPRECATED 1' + [Environment]::NewLine + (Get-Content $_.FullName -Raw)) | Set-Content $_.FullName }
+      (Get-Content AltSign\Signer.cpp -Raw) -replace '#include <openssl/applink.c>', '' | Set-Content AltSign\Signer.cpp
+      $msbuild = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
+      & $msbuild AltServer.sln /m '/t:libplist;libusbmuxd;imobiledevice;AltServer' /p:Configuration=Release /p:Platform=x86 /p:VcpkgTriplet=x86-windows-static-md /v:minimal > build.log 2>&1
       $code = $LASTEXITCODE
       Select-String -Path build.log -Pattern 'error|Build succeeded|Build FAILED|AltServer.exe' | Select-Object -Last 40 | ForEach-Object { $_.Line }
       if ($code -ne 0) { exit $code }
