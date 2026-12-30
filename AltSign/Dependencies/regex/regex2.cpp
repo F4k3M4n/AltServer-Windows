@@ -3,7 +3,6 @@
 #include <regex>
 #include <cstring>
 struct Holder { std::regex re; };
-reg_syntax_t re_syntax_options = 0;
 int regcomp(regex_t* preg, const char* pattern, int cflags) {
   try {
     auto f = (cflags & REG_EXTENDED) ? std::regex::ECMAScript : std::regex::basic;
