@@ -239,7 +239,7 @@ pplx::task<std::pair<std::shared_ptr<Account>, std::shared_ptr<AppleAPISession>>
 	strftime(dateString, sizeof dateString, "%FT%T%z", tm);
 
 	std::map<std::string, plist_t> clientDictionary = {
-		{ "bootstrap", plist_new_bool(true) },
+		{ "bootstrap", plist_new_bool(true) }, { "capp", plist_new_string("Xcode") },
 		{ "icscrec", plist_new_bool(true) },
 		{ "loc", plist_new_string(anisetteData->locale().c_str()) },
 		{ "pbe", plist_new_bool(false) },
@@ -377,7 +377,7 @@ pplx::task<std::pair<std::shared_ptr<Account>, std::shared_ptr<AppleAPISession>>
 		strftime(dateString, sizeof dateString, "%FT%T%z", tm);
 
 		std::map<std::string, plist_t> clientDictionary = {
-		{ "bootstrap", plist_new_bool(true) },
+		{ "bootstrap", plist_new_bool(true) }, { "capp", plist_new_string("Xcode") },
 		{ "icscrec", plist_new_bool(true) },
 		{ "loc", plist_new_string(anisetteData->locale().c_str()) },
 		{ "pbe", plist_new_bool(false) },
@@ -617,7 +617,7 @@ pplx::task<std::pair<std::shared_ptr<Account>, std::shared_ptr<AppleAPISession>>
 					strftime(dateString, sizeof dateString, "%FT%T%z", tm);
 
 					std::map<std::string, plist_t> clientDictionary = {
-					{ "bootstrap", plist_new_bool(true) },
+					{ "bootstrap", plist_new_bool(true) }, { "capp", plist_new_string("Xcode") },
 					{ "icscrec", plist_new_bool(true) },
 					{ "loc", plist_new_string(anisetteData->locale().c_str()) },
 					{ "pbe", plist_new_bool(false) },
@@ -769,7 +769,7 @@ pplx::task<bool> AppleAPI::RequestTwoFactorCode(
 		{L"User-Agent", L"Xcode"},
 		{L"Accept", L"text/x-xml-plist"},
 		{L"Accept-Language", L"en-us"},
-		{L"X-Apple-App-Info", L"com.apple.gs.xcode.auth"},
+		{L"X-Apple-App-Info", L"com.apple.gs.xcode.auth"}, {L"X-Apple-Client-App-Name", L"Xcode"}, {L"X-Apple-I-Client-Bundle-Id", L"com.apple.dt.Xcode"}, {L"X-Apple-I-SRL-NO", L"C02000000000"},
 		{L"X-Xcode-Version", L"11.2 (11B41)"},
 
 		{L"X-Apple-Identity-Token", encodedIdentityToken},
@@ -963,7 +963,7 @@ pplx::task<plist_t> AppleAPI::SendAuthenticationRequest(std::map<std::string, pl
 	std::map<utility::string_t, utility::string_t> headers = {
 		{L"Content-Type", L"text/x-xml-plist"},
 		{L"X-Mme-Client-Info", WideStringFromString(anisetteData->deviceDescription())},
-		{L"Accept", L"*/*"},
+		{L"Accept", L"*/*"}, {L"X-Apple-App-Info", L"com.apple.gs.xcode.auth"}, {L"X-Apple-Client-App-Name", L"Xcode"}, {L"X-Apple-I-Client-Bundle-Id", L"com.apple.dt.Xcode"}, {L"X-Apple-I-SRL-NO", L"C02000000000"},
 		{L"User-Agent", L"akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0"}
 	};
 
