@@ -44,6 +44,7 @@ build_script:
             Write-Host 'PACKAGE CONTENTS:'
             Get-ChildItem out | Sort-Object Name | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
             Get-ChildItem out | ForEach-Object { "$($_.Name) $($_.Length)" }
+      if ((Get-Item out/regex2.dll).Length -eq 0) { Write-Host 'EMPTY regex2.dll'; exit 1 }
 artifacts:
   - path: out
     name: progetti
