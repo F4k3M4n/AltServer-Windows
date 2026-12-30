@@ -4,7 +4,7 @@ configuration: Release
 platform: x86
 clone_depth: 1
 install:
-  - cmd: git submodule update --init --recursive
+  - cmd: git submodule update --init --recursive && cd Dependencies\libimobiledevice-vs && call get-source.cmd
   - ps: Select-String -Path 'AltSign\AppleAPI+Authentication.cpp' -Pattern 'capp|X-Apple-Client-App-Name|X-Apple-I-Client-Bundle-Id|C02000000000' | ForEach-Object { "$($_.LineNumber) - $($_.Line.Trim())" }
   - ps: |
       $ErrorActionPreference = 'Continue'; $vcpkg = @('C:\Tools\vcpkg\vcpkg.exe','C:\vcpkg\vcpkg.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1
