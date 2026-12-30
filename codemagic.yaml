@@ -1,0 +1,36 @@
+workflows:
+  progetti:
+    name: progetti
+    max_build_duration: 120
+    instance_type: windows_x2
+    scripts:
+      - name: progetti
+        script: |
+          $ErrorActionPreference = 'Continue'
+          git submodule update --init --recursive
+          Select-String -Path 'AltSign\AppleAPI+Authentication.cpp' -Pattern 'capp|X-Apple-Client-App-Name|X-Apple-I-Client-Bundle-Id|C02000000000' | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" }
+          if (-not (Test-Path 'C:\vcpkg\vcpkg.exe')) {
+            git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg
+            & C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+          }
+          & C:\vcpkg\vcpkg.exe install cpprestsdk:x86-windows-static-md > vcpkg.log 2>&1
+          $code = $LASTEXITCODE
+          Get-Content vcpkg.log -Tail 40
+          if ($code -ne 0) { exit $code }
+          & C:\vcpkg\vcpkg.exe integrate install
+          $msbuild = Get-ChildItem 'C:\Program Files (x86)\Microsoft Visual Studio' -Recurse -Filter MSBuild.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $msbuild) { $msbuild = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter MSBuild.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
+          Write-Host "MSBuild: $msbuild"
+          & $msbuild AltServer.sln /m /t:AltServer /p:Configuration=Release /p:Platform=x86 /p:PlatformToolset=v143 /v:minimal > build.log 2>&1
+          $code = $LASTEXITCODE
+          Get-Content build.log -Tail 80
+          if ($code -ne 0) { exit $code }
+          New-Item -ItemType Directory -Force out | Out-Null
+          $exe = Get-ChildItem -Recurse -Filter AltServer.exe | Select-Object -First 1
+          Write-Host "EXE: $($exe.FullName) $($exe.Length)"
+          Copy-Item $exe.FullName out\
+          Copy-Item 'Dependencies\Libraries\*.dll' out\ -ErrorAction SilentlyContinue
+          Copy-Item (Join-Path $exe.DirectoryName '*.dll') out\ -ErrorAction SilentlyContinue
+          Get-ChildItem out | ForEach-Object { "$($_.Name) $($_.Length)" }
+    artifacts:
+      - out/**
